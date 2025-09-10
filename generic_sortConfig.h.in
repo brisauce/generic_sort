@@ -1,0 +1,9 @@
+#ifndef GENERIC_SORTCONFIG_H
+#define GENERIC_SORTCONFIG_H
+
+#define generic_sort_VERSION_MAJOR ${generic_sort_VERSION_MAJOR}
+#define generic_sort_VERSION_MINOR ${generic_sort_VERSION_MINOR}
+#define generic_sort_VERSION_PATCH ${generic_sort_VERSION_PATCH}
+
+
+#endif
