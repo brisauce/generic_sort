@@ -2,8 +2,9 @@
 
 PROGRAM_NAME="generic_sort"
 
+
 run_program () {
-  ./$PROGRAM_NAME --help
+  ./$PROGRAM_NAME int32 1000
 }
 
 if [ ! -d build ]; then
@@ -14,6 +15,11 @@ fi
 
 cd build
 
+for file in *_dump.txt; do 
+ [ -e "$file" ] || continue
+ echo "[run.sh] removing $file"
+ rm -- "$file"
+done
 if [ -e $PROGRAM_NAME ]; then
   run_program
 else

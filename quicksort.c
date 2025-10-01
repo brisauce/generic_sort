@@ -10,7 +10,6 @@
 #include "arena.h"
 #include "free_arena.h"
 
-#define TO_STRING(s) #s
 
 //  Since this sort algorithm has to be able to sort arbitrary sort keys, a seperate type-specific 
 //  function must be passed to both swap data at given indices in the array and to compare data.
@@ -18,14 +17,13 @@ static void (*swap) (void*, uint32_t, uint32_t);
 
 //  The compare function should compare whether the first passed index is greater than the second, 
 //  and return true when it is.
-static bool (*compare) (void*, uint32_t, uint32_t);
+bool (*compare) (void*, uint32_t, uint32_t) = NULL;
 
 //  This is a quicksort algorithm I wrote in 2023, modified for this project
 void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMostIndex);
 
-void quickSort(arena * program_arena) 
+void setSwapComp (arena * program_arena)
 {
-
   switch (program_arena->type)  
   {
     //  unsigned types
@@ -79,8 +77,11 @@ void quickSort(arena * program_arena)
       printf("[%-20s] ERROR: unsupported or unidentified type parameter passed. Exiting\n", __func__);
       freeArena(program_arena);
       exit(EXIT_FAILURE);
-
   }
+}
+
+void quickSort(arena * program_arena) 
+{
   quickSortRecursion(program_arena->array, 0, program_arena->length - 1);
 }
 
@@ -124,13 +125,16 @@ void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMost
 
   uint32_t leftPick = leftMostIndex, rightPick = rightMostIndex;
   uint32_t i = leftMostIndex, j = rightMostIndex;
+  //  debug
+  uint32_t prev_leftpick = 0, prev_rightpick = 0;
+
 
   while (true)
   {
     //  find an element starting from the left that is bigger than the pivot
     //  find an element starting from the right that is bigger than the pivot
 
-    for (; i <= rightMostIndex; i++)
+    for (; i < rightMostIndex; i++)
     {
       if (compare(array, i, pivotIndex))
       {
@@ -139,7 +143,7 @@ void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMost
       }
     }
 
-    for (; j >= leftMostIndex; j--)
+    for (; j > leftMostIndex; j--)
     {
       if (compare(array, pivotIndex, j))
       {
@@ -150,9 +154,18 @@ void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMost
 
     //  if the leftpick is earlier in the array than the rightpick
     //  swap the larger and smaller elements
+
+    //  debug 
+    if (leftPick == prev_leftpick && rightPick == prev_rightpick)
+    {
+      break;
+    }
+
     if (leftPick < rightPick)
     {
       swap(array, leftPick, rightPick);
+      prev_leftpick = leftPick;
+      prev_rightpick = rightPick;
     }
     else 
     {
@@ -168,6 +181,7 @@ void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMost
   
   //  recursively run the algorithm until it's all sorted
   quickSortRecursion(array, leftMostIndex, pivotIndex - 1);
+
   quickSortRecursion(array, pivotIndex + 1, rightMostIndex);
 }
 
@@ -177,8 +191,9 @@ bool checkIfSorted (arena * program_arena)
   void * array = program_arena->array;
   for (uint32_t i = 0; i < one_less; i++) 
   {
-    if(!compare(array, i + 1, i))
+    if(compare(array, i + 1, i))
     {
+      program_arena->problem_index = i;
       return false;
     }
   }
@@ -188,17 +203,22 @@ bool checkIfSorted (arena * program_arena)
 #define DUMP_ARRAY_DEF(type, name, format_spec)                                    \
 void DA##name(arena * program_arena)                                               \
 {                                                                                  \
-  char * filename = TO_STRING(name) "_dump.txt";                                   \
+  char * filename = #name "_dump.txt";                                             \
   FILE * fp = fopen(filename, "w");                                                \
   assert(fp && "File unsuccessfully opened!");                                     \
                                                                                    \
   type * array = program_arena->array;                                             \
   for (uint32_t i = 0; i < program_arena->length; i++)                             \
   {                                                                                \
-    fprintf(fp, TO_STRING(format_spec) "%s", array[i], (i == program_arena->length - 1) ? "" : ", ");   \
+    fprintf(fp,                                                                    \
+            "%s" #format_spec "%s%s",                                              \
+            (i == program_arena->problem_index) ? "[" : "",                        \
+            array[i],                                                              \
+            (i == program_arena->problem_index) ? "]" : "",                        \
+            (i == program_arena->length - 1) ? "" : ", ");                         \
   }                                                                                \
   fclose(fp);                                                                      \
-  printf("Array dumped to %s\n", filename);                                          \
+  printf("Array dumped to %s\n", filename);                                        \
 }                                                                                  \
 
 //  Signed types

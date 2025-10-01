@@ -3,11 +3,14 @@
 #include <assert.h>
 #include <time.h>
 #include <stdio.h>
+#include <math.h>
 
 
 #include "type_flags.h"
 #include "arena.h"
 #include "free_arena.h"
+#include "compare.h"
+#include "swap.h"
 
 //  A note on the integer modulus:
 //  Because a negative number divided by a negative number is positive, and I want to retain 
@@ -30,7 +33,6 @@ hypothetically be generated.", length * size, size, (uint32_t) 1e9 / size);
   }
   return true;
 }
-
 
 int8_t * GAint8(uint32_t length)
 {
@@ -251,8 +253,12 @@ float * GAfloat (uint32_t length)
 
   for (uint32_t i = 0; i < length; i++)
   {
-    int rand_num = rand();
-    float * num_ref = (float *) &rand_num;
+    float * num_ref;
+    do{
+      int rand_num = rand();
+      num_ref = (float *) &rand_num;
+    } while (*num_ref == NAN || *num_ref == INFINITY);
+    
     array[i] = *num_ref;
   }
   return array;
@@ -274,11 +280,13 @@ double * GAdouble (uint32_t length)
 
   for (uint32_t i = 0; i < length; i++)
   {
-    uint64_t upper = (uint64_t) rand();
-    uint64_t lower = (uint64_t) rand();
-    lower |= (upper << 32);
-    double * lower_ref = (double *) &lower;
-    array[i] = *lower_ref;
+    double * double_ref;
+    do {
+      uint64_t double_bits = (uint64_t) rand();
+      double_bits |= ((uint64_t) rand() << 32);
+      double_ref = (double *) &double_bits;
+    }while (*double_ref == (double) NAN || *double_ref == (double) INFINITY);
+    array[i] = *double_ref;
   }
   return array;
 }
@@ -299,11 +307,16 @@ long double * GALongDouble (uint32_t length)
 
   for (uint32_t i = 0; i < length; i++)
   {
-    unsigned __int128 ld = (unsigned __int128) rand();
-    ld |= (unsigned __int128) rand() << 32;
-    ld |= (unsigned __int128) rand() << 64;
-    ld |= (unsigned __int128) rand() << 96;
-    array[i] = *(long double*) &ld;
+    long double * LDref;
+    do {
+      unsigned __int128 ld = (unsigned __int128) rand();
+      ld |= (unsigned __int128) rand() << 32;
+      ld |= (unsigned __int128) rand() << 64;
+      ld |= (unsigned __int128) rand() << 96;
+      LDref = (long double *) &ld;
+    } while (*LDref == (long double) NAN || *LDref == (long double) INFINITY );
+
+    array[i] = *LDref;
   }
   return array;
 }
@@ -339,6 +352,95 @@ void * generateArray (arena * program_arena)
       return GALongDouble(program_arena->length);
     default:
     assert(NULL && "type picking failed in generateArray");
+  } 
+}
+
+#define GTA_DEFINITION(type, name)                 \
+type * GTA##name (type length)                     \
+{                                                  \
+  type * array = malloc(length * sizeof(type));    \
+  assert(array);                                   \
+  for (type i = 0; i < length; i++)                \
+  {                                                \
+    array[i] = (type) i;                           \
+  }                                                \
+  return array;                                    \
+}                                                  \
+
+//  signed
+GTA_DEFINITION(int8_t, int8)
+GTA_DEFINITION(int16_t, int16)
+GTA_DEFINITION(int32_t, int32)
+GTA_DEFINITION(int64_t, int64)
+
+//  Unsigned
+GTA_DEFINITION(uint8_t, uint8)
+GTA_DEFINITION(uint16_t, uint16)
+GTA_DEFINITION(uint32_t, uint32)
+GTA_DEFINITION(uint64_t, uint64)
+
+#undef GTA_DEFINITION
+
+#define GTA_DEFINITION(type, name)                 \
+type * GTA##name (uint32_t length)                     \
+{                                                  \
+  type * array = malloc(length * sizeof(type));    \
+  assert(array);                                   \
+  for (uint32_t i = 0; i < length; i++)                \
+  {                                                \
+    array[i] = (type) i;                           \
+  }                                                \
+  return array;                                    \
+}
+//  Floating point 
+GTA_DEFINITION(float, float)
+GTA_DEFINITION(double, double)
+GTA_DEFINITION(long double, LongDouble)
+
+extern bool (*compare) (void*, uint32_t, uint32_t);
+
+void * generateTestArray (arena * program_arena)
+{
+  switch (program_arena->type)  
+  {
+    //  unsigned types
+    case UINT8_T:
+      compare = comp_uint8;
+      return GTAuint8(program_arena->length);
+    case UINT16_T: 
+      compare = comp_uint16;
+      return GTAuint16(program_arena->length);
+    case UINT32_T:
+      compare = comp_uint32;
+      return GTAuint32(program_arena->length);
+    case UINT64_T:
+      compare = comp_uint64;
+      return GTAuint64(program_arena->length);
+    //  signed types
+    case INT8_T:
+      compare = comp_int8;
+      return GTAint8(program_arena->length);
+    case INT16_T:
+      compare = comp_int16;
+      return GTAint16(program_arena->length);
+    case INT32_T:
+      compare = comp_int32;
+      return GTAint32(program_arena->length);
+    case INT64_T:
+      compare = comp_int64;
+      return GTAint64(program_arena->length);
+    //  floating point types
+    case FLOAT_T:
+      compare = comp_float;
+      return GTAfloat(program_arena->length);
+    case DOUBLE_T:
+      compare = comp_double;
+      return GTAdouble(program_arena->length);
+    case LONG_DOUBLE_T:
+      compare = comp_long_double;
+      return GTALongDouble(program_arena->length);
+    default:
+    assert(NULL && "type picking failed in generateTestArray");
   } 
 }
 
