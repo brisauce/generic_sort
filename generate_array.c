@@ -257,7 +257,8 @@ float * GAfloat (uint32_t length)
     do{
       int rand_num = rand();
       num_ref = (float *) &rand_num;
-    } while (*num_ref == NAN || *num_ref == INFINITY);
+    } while (*num_ref == NAN || *num_ref == INFINITY ||
+             *num_ref == -NAN || *num_ref == -INFINITY);
     
     array[i] = *num_ref;
   }
@@ -285,7 +286,8 @@ double * GAdouble (uint32_t length)
       uint64_t double_bits = (uint64_t) rand();
       double_bits |= ((uint64_t) rand() << 32);
       double_ref = (double *) &double_bits;
-    }while (*double_ref == (double) NAN || *double_ref == (double) INFINITY);
+    }while (*double_ref == (double) NAN || *double_ref == (double) INFINITY ||
+             *double_ref == (double) -NAN || *double_ref == (double) -INFINITY);
     array[i] = *double_ref;
   }
   return array;
@@ -314,7 +316,8 @@ long double * GALongDouble (uint32_t length)
       ld |= (unsigned __int128) rand() << 64;
       ld |= (unsigned __int128) rand() << 96;
       LDref = (long double *) &ld;
-    } while (*LDref == (long double) NAN || *LDref == (long double) INFINITY );
+    } while (*LDref == (long double) NAN || *LDref == (long double) INFINITY ||
+             *LDref == (long double) -NAN || *LDref == (long double) -INFINITY);
 
     array[i] = *LDref;
   }

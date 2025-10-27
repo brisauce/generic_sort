@@ -140,6 +140,7 @@ array of length %u and start at sort key %s, then test the following keys in ord
       exit(EXIT_FAILURE);
     }
 
+
     if (checkIfSorted(program_arena))
     {
       printf("\033[31mFAILED\033[0m to generate a randomized array for %s\n", 
@@ -149,14 +150,17 @@ array of length %u and start at sort key %s, then test the following keys in ord
 
     quickSort(program_arena);
 
+
     if (checkIfSorted(program_arena))
     {
-      printf("%11s \033[32mPASSED\033[0m sort test!\n", enumToString(type)); 
+      printf("%-11s \033[32mPASSED\033[0m sort test!\n", enumToString(type)); 
     }
     else
     {
-      printf("%11s \033[31mFAILED\033[0m sort test!\n", enumToString(type));
+      printf("%-11s \033[31mFAILED\033[0m sort test!\n", enumToString(type));
+      dumpArray(program_arena);
     }
+
 
     free(program_arena->array);
   }
@@ -165,8 +169,6 @@ array of length %u and start at sort key %s, then test the following keys in ord
 
 int main (int argc, char ** argv)
 {
-  QStest();
-  return EXIT_SUCCESS;
 
   arena * program_arena = parseCLI(argc, argv);
   setSwapComp(program_arena);

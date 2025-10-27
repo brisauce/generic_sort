@@ -19,6 +19,7 @@ static void (*swap) (void*, uint32_t, uint32_t);
 //  and return true when it is.
 bool (*compare) (void*, uint32_t, uint32_t) = NULL;
 
+bool (*isEqual) (void*, uint32_t, uint32_t);
 //  This is a quicksort algorithm I wrote in 2023, modified for this project
 void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMostIndex);
 
@@ -30,48 +31,59 @@ void setSwapComp (arena * program_arena)
     case UINT8_T:
       swap = swap_uint8;
       compare = comp_uint8;
+      isEqual = isEqualuint8;
       break;
     case UINT16_T: 
       swap = swap_uint16;
       compare = comp_uint16; 
+      isEqual = isEqualuint16;
       break;
     case UINT32_T:
       swap = swap_uint32;
       compare = comp_uint32; 
+      isEqual = isEqualuint32;
       break;
     case UINT64_T:
       swap = swap_uint64;
       compare = comp_uint64;
+      isEqual = isEqualuint64;
       break;
     //  signed types
     case INT8_T:
       swap = swap_int8;
       compare = comp_int8;
+      isEqual = isEqualint8;
       break;
     case INT16_T:
       swap = swap_int16;
       compare = comp_int16;
+      isEqual = isEqualint16;
       break;
     case INT32_T:
       swap = swap_int32;
       compare = comp_int32;
+      isEqual = isEqualint32;
       break;
     case INT64_T:
       swap = swap_int64;
       compare = comp_int64;
+      isEqual = isEqualint64;
       break;
     //  floating point types
     case FLOAT_T:
       swap = swap_float;
       compare = comp_float;
+      isEqual = isEqualfloat;
       break;
     case DOUBLE_T:
       swap = swap_double;
       compare = comp_double;
+      isEqual = isEqualdouble;
       break;
     case LONG_DOUBLE_T:
       swap = swap_long_double;
       compare = comp_long_double;
+      isEqual = isEquallong_double;
       break;
     default:
       printf("[%-20s] ERROR: unsupported or unidentified type parameter passed. Exiting\n", __func__);
@@ -84,9 +96,6 @@ void quickSort(arena * program_arena)
 {
   quickSortRecursion(program_arena->array, 0, program_arena->length - 1);
 }
-
-
-
 
 void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMostIndex)
 {
@@ -124,9 +133,6 @@ void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMost
   pivotIndex = rightMostIndex;
 
   uint32_t leftPick = leftMostIndex, rightPick = rightMostIndex;
-  uint32_t i = leftMostIndex, j = rightMostIndex;
-  //  debug
-  uint32_t prev_leftpick = 0, prev_rightpick = 0;
 
 
   while (true)
@@ -134,38 +140,28 @@ void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMost
     //  find an element starting from the left that is bigger than the pivot
     //  find an element starting from the right that is bigger than the pivot
 
-    for (; i < rightMostIndex; i++)
+    for (; leftPick < rightMostIndex; leftPick++)
     {
-      if (compare(array, i, pivotIndex))
+      if (compare(array, leftPick, pivotIndex))
       {
-        leftPick = i;
         break;
       }
     }
 
-    for (; j > leftMostIndex; j--)
+    for (; rightPick > leftMostIndex; rightPick--)
     {
-      if (compare(array, pivotIndex, j))
+      if (compare(array, pivotIndex, rightPick))
       {
-        rightPick = j;
         break;
       }
     }
 
-    //  if the leftpick is earlier in the array than the rightpick
+    //  if the leftPick is earlier in the array than the rightpick
     //  swap the larger and smaller elements
-
-    //  debug 
-    if (leftPick == prev_leftpick && rightPick == prev_rightpick)
-    {
-      break;
-    }
 
     if (leftPick < rightPick)
     {
       swap(array, leftPick, rightPick);
-      prev_leftpick = leftPick;
-      prev_rightpick = rightPick;
     }
     else 
     {
@@ -173,8 +169,8 @@ void quickSortRecursion(void * array, uint32_t leftMostIndex, uint32_t rightMost
     }
   }
 
-  //  after the partition, swap the pivot and the leftpick
-  //  and set the pivot to the position of leftpick
+  //  after the partition, swap the pivot and the leftPick
+  //  and set the pivot to the position of leftPick
   
   swap(array, leftPick, pivotIndex);
   pivotIndex = leftPick;
@@ -191,7 +187,7 @@ bool checkIfSorted (arena * program_arena)
   void * array = program_arena->array;
   for (uint32_t i = 0; i < one_less; i++) 
   {
-    if(compare(array, i + 1, i))
+    if(!compare(array, i + 1, i) && !isEqual(array, i, i + 1))
     {
       program_arena->problem_index = i;
       return false;
